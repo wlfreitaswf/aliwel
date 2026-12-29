@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-gpkN+WddvUz2rw2DSoEYM16Swxw6HWHw4CQj5NyQsRI=' 'sha256-sNX31nYoUxUzxmdg1oz2VCsYJU20RMVdddfEnqclKdU=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://api.groq.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-RZf2YinJmCuUDWvu50g/+nMQUIOZkrW2kxTo9OA4MCA=' 'sha256-6yPojgGV2fNkJx6vmDnRKL8EiIETEzCKCuliTAvI324=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://api.groq.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -502,7 +502,7 @@
   const g = (i) => document.getElementById(i);
   const umaVez = async (corpo) => { const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo), credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(45000) }); if (!r.ok) throw new Error('Sem conexão'); return r.json(); };
   // só a leitura é repetida quando a rede falha: repetir gravação poderia duplicar
-  const pedir = async (corpo) => { for (let i = corpo.fn === 'carregar' ? 2 : 0; ; i--) { try { return await umaVez(corpo); } catch (e) { if (i <= 0) throw new Error('Sem conexão. Confira se foi gravado antes de repetir.'); await new Promise((r) => setTimeout(r, 1200)); } } };
+  const pedir = async (corpo) => { for (let i = corpo.fn === 'carregar' || corpo.fn === 'chaveVoz' ? 2 : 0; ; i--) { try { return await umaVez(corpo); } catch (e) { if (i <= 0) throw new Error('Sem conexão. Confira se foi gravado antes de repetir.'); await new Promise((r) => setTimeout(r, 1200)); } } };
   const mostrar = (msg) => { document.documentElement.classList.add('fechado'); g('en-msg').textContent = msg || ''; g('en-senha').value = ''; g('en-senha').focus(); };
   function esquecer(msg) { chave = null; try { localStorage.removeItem(K); } catch (_) {} mostrar(msg); }
   async function chamar(fn, args, ok, er) {
@@ -2894,10 +2894,10 @@
      Usa AudioContext, e não MediaRecorder, por causa dos defeitos 325916 e 325272 do WebKit no iOS 27. */
   const GV = {
     chave: null, busca: null, ctx: null, fluxo: null, nos: [], ouve: null, sono: 0, fila: Promise.resolve(),
-    pode: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)) && (!!GV.chave || (GV.chave === null && lsGet('fwl-voz', 0) === 1)),
+    pode: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)) && GV.chave !== '', // grava já no toque, mesmo antes de a chave chegar; só sem chave cadastrada vale o caminho antigo
     buscar() {
       if (GV.chave || !ehIOS()) return Promise.resolve(GV.chave);
-      if (!GV.busca) GV.busca = Promise.resolve().then(() => api('chaveVoz')).then((k) => { GV.chave = typeof k === 'string' ? k : ''; lsSet('fwl-voz', GV.chave ? 1 : 0); }, () => {}).then(() => { GV.busca = null; return GV.chave; });
+      if (!GV.busca) GV.busca = Promise.resolve().then(() => api('chaveVoz')).then((k) => { GV.chave = typeof k === 'string' ? k : ''; }, () => {}).then(() => { GV.busca = null; return GV.chave; });
       return GV.busca;
     },
     soltar() {
@@ -3337,6 +3337,7 @@
       if (['resumo', 'lancar', 'despesas', 'metas', 'cartoes', 'fixas'].includes(h)) irAba(h);
     });
   } catch (_) {}
+  GV.buscar(); // a chave chega enquanto a tela carrega
   recarregar();
 })();
 </script>
