@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-gpkN+WddvUz2rw2DSoEYM16Swxw6HWHw4CQj5NyQsRI=' 'sha256-oXD4DbjjDAUxUctuAsbWVGX8SY9xE4S6MWMizeQyMO4=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-gpkN+WddvUz2rw2DSoEYM16Swxw6HWHw4CQj5NyQsRI=' 'sha256-wgY9LyIZvUZJGWNpPWPrTbG0AVxOehF7ETgl48cUvb8=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -2890,9 +2890,61 @@
     w.document.getElementById('n').onclick = () => pararVoz(true);
     return w;
   }
+  /* iPhone (iOS 27): depois de uma escuta cortada com stop() ou abort(), as próximas abrem o microfone mas recebem silêncio (WebKit 326069).
+     Por isso o aparelho fala uma frase curta antes, e cada escuta termina sozinha na pausa: ao enviar ou cancelar, só paro de usar o que ela ouve. */
+  const IP = { viva: null, corte: 0 };
+  function falarAntes(pronto) {
+    const v = window.speechSynthesis; let foi = false; const segue = (ms) => { if (foi) return; foi = true; clearTimeout(semInicio); clearTimeout(semFim); setTimeout(pronto, ms); };
+    let semInicio = 0, semFim = 0; if (!v || !window.SpeechSynthesisUtterance) return segue(0);
+    const f = new SpeechSynthesisUtterance('Oi! Pode falar, estou ouvindo.'); f.lang = 'pt-BR'; f.rate = 1.1; IP.fala = f; // guardada: sem isso o aviso de fim pode se perder
+    f.onstart = () => clearTimeout(semInicio); f.onend = f.onerror = () => segue(400);
+    semInicio = setTimeout(() => segue(0), 2500); semFim = setTimeout(() => segue(0), 6000);
+    try { v.cancel(); v.speak(f); } catch (_) { segue(0); }
+  }
+  function ouvirIPhone() {
+    const r = new Voz(); r.lang = 'pt-BR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    let abriu = false, fechou = false, relogio = 0, mudo = 0;
+    const meu = () => VZ.r === r, avisa = (x) => { if (meu() && !VZ.txt) $('ch-ouvi').textContent = x; };
+    const anota = (x) => { if (meu() && !VZ.passos.includes(x)) VZ.passos.push(x); };
+    Object.assign(VZ, { r, w: null, txt: '', erro: '', cancelou: false, pediu: false, ini: Date.now(), passos: [] });
+    const fim = () => {
+      if (!meu()) return;
+      clearTimeout(relogio); clearTimeout(mudo); clearTimeout(VZ.limite); VZ.r = null; VZ.para = null; pararOnda();
+      const t = VZ.txt.trim(), e = VZ.erro; $('ch-txt').value = ''; $('ch-txt').style.height = ''; ajustaBotao();
+      if (!abriu) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+      else if (!fechou) IP.corte = setTimeout(() => { if (IP.viva === r) { IP.viva = null; try { r.abort(); } catch (_) {} } }, 20000); // último recurso: não deixar o microfone aberto
+      if (VZ.cancelou) return;
+      if (t) return conversar(t);
+      if (e === 'not-allowed') return vozTeclado('O microfone não foi liberado. Para usar o botão, permita o microfone para este site no navegador.');
+      if (e === 'service-not-allowed' || e === 'language-not-supported') return vozTeclado('Este aparelho não liberou o reconhecimento de voz para o app.');
+      if (e === 'audio-capture') return vozTeclado('Não encontrei um microfone.');
+      if (e === 'network') return vozTeclado('O reconhecimento de voz precisa de internet e não respondeu.');
+      vozTeclado('O microfone abriu, mas o iPhone não me entregou a sua voz (código: ' + (VZ.passos.join(', ') || 'sem resposta') + (e ? ', ' + e : '') + '). É uma falha conhecida do iOS 27: fechar o navegador por completo e abrir de novo costuma resolver.');
+    };
+    const acabou = () => { fechou = true; if (IP.viva === r) { IP.viva = null; clearTimeout(IP.corte); } fim(); };
+    // ao enviar, espera a última palavra chegar; nunca chama stop() nem abort()
+    VZ.para = () => { if (VZ.cancelou || !abriu) { if (!abriu) VZ.cancelou = true; return fim(); } clearTimeout(relogio); relogio = setTimeout(fim, VZ.txt ? 900 : 2500); };
+    VZ.fim = fim;
+    r.onstart = () => anota('inicio');
+    r.onaudiostart = () => { anota('microfone'); setTimeout(() => { if (!meu()) return; ON.aberto = true; avisa('Pode falar. Quando você parar, eu envio.'); }, 500); mudo = setTimeout(() => { avisa('Ainda não ouvi nenhuma palavra.'); mudo = setTimeout(fim, 6000); }, 9000); };
+    r.onsoundstart = r.onspeechstart = () => { if (!meu()) return; anota('som'); ON.som = true; }; r.onsoundend = r.onspeechend = () => { if (meu()) ON.som = false; };
+    r.onresult = (ev) => {
+      if (!meu()) return; const novo = Array.from(ev.results).map((x) => x[0].transcript.trim()).join(' ').trim(); if (!novo) return;
+      anota('texto'); clearTimeout(mudo); ON.pulso = Date.now(); VZ.txt = novo; $('ch-txt').value = novo; $('ch-ouvi').textContent = novo; $('ch-ouvi').scrollTop = 9999;
+      clearTimeout(relogio); relogio = setTimeout(fim, VZ.pediu ? 900 : 8000); // se o aparelho não avisar o fim, envia assim mesmo
+    };
+    r.onerror = (ev) => { if (meu()) VZ.erro = ev.error || 'erro'; acabou(); };
+    r.onend = acabou;
+    const abre = () => { if (!meu()) return; abriu = true; IP.viva = r; VZ.limite = setTimeout(() => { if (!VZ.passos.length) fim(); }, 10000); try { r.start(); } catch (_) { VZ.erro = 'service-not-allowed'; acabou(); } };
+    const comeca = () => { if (!meu()) return; avisa('Um instante…'); falarAntes(abre); };
+    ajustaBotao(); iniciarOnda(); $('ch-ouvi').textContent = 'Um instante…';
+    if (!IP.viva) return comeca(); // a fala precisa sair junto com o toque
+    const espera = setInterval(() => { if (!meu()) return clearInterval(espera); if (!IP.viva) { clearInterval(espera); comeca(); } }, 100); // a escuta anterior ainda está terminando
+  }
   function ouvir() {
     if (VZ.r) return;
     if (!Voz) return vozTeclado('Este navegador não transforma fala em texto.');
+    if (ehIOS() && vozLiberada()) return ouvirIPhone();
     let w = null, Fala = Voz;
     if (!vozLiberada()) {
       if (noDedo()) return vozTeclado('O Google não libera o microfone dentro do app no celular.');
@@ -2939,7 +2991,7 @@
     VZ.fim = fim; ajustaBotao(); prazo(w ? 60000 : 20000); if (!w) iniciarOnda();
     try { r.start(); } catch (_) { VZ.erro = 'service-not-allowed'; fim(); }
   }
-  function pararVoz(cancela) { const r = VZ.r; if (!r) return; VZ.cancelou = cancela; VZ.pediu = true; if (cancela) { r.onend(); return; } try { r.stop(); } catch (_) { r.onend(); } setTimeout(() => { if (VZ.r === r) VZ.fim(); }, 1800); } // alguns iPhones param sem avisar
+  function pararVoz(cancela) { const r = VZ.r; if (!r) return; VZ.cancelou = cancela; VZ.pediu = true; if (VZ.para) return VZ.para(); if (cancela) { r.onend(); return; } try { r.stop(); } catch (_) { r.onend(); } setTimeout(() => { if (VZ.r === r) VZ.fim(); }, 1800); } // alguns iPhones param sem avisar
   $('ch-ok').addEventListener('click', (ev) => { const m = $('ch-ok').dataset.modo; if (m === 'enviar') return; ev.preventDefault(); if (m === 'ouvindo') pararVoz(false); else ouvir(); });
   $('ch-x').addEventListener('click', () => pararVoz(true));
   document.addEventListener('visibilitychange', () => { if (document.hidden && !VZ.w) pararVoz(true); });
