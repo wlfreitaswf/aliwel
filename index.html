@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-gpkN+WddvUz2rw2DSoEYM16Swxw6HWHw4CQj5NyQsRI=' 'sha256-iAqqkXIKFnfYJ+TU8aacvlzfyclbkAZBjGo9DR2rwzg=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-gpkN+WddvUz2rw2DSoEYM16Swxw6HWHw4CQj5NyQsRI=' 'sha256-M9RJCyk/jxCgimQE5zdql44PdfqTiJ7QQOtyxXOMtNE=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -2830,13 +2830,13 @@
     ON.fluxo = ON.ctx = null;
   }
   async function iniciarOnda() {
-    pararOnda(); const eu = ON.vivo, c = $('ch-onda'), g = c.getContext('2d'), ini = Date.now(); let medir = (t) => (ON.som || Date.now() - ON.pulso < 900 ? 0.46 + 0.3 * Math.sin(t / 170) * Math.sin(t / 410) : ON.aberto ? 0.09 + 0.04 * Math.sin(t / 420) : 0), ultimo = 0;
+    pararOnda(); const eu = ON.vivo, c = $('ch-onda'), g = c.getContext('2d'), ini = Date.now(); let medir = (t) => (ON.som || Date.now() - ON.pulso < 1500 ? 0.68 + 0.32 * Math.sin(t / 105) * Math.sin(t / 290) : ON.aberto ? 0.2 + 0.1 * Math.sin(t / 190) * Math.sin(t / 530) : 0), ultimo = 0;
     ON.barras = []; const cs = getComputedStyle($('ch-form')), ouro = cs.getPropertyValue('--gold').trim() || '#C6A15B';
-    let nivel = 0; const VAO = 5, RITMO = 65;
+    let nivel = 0; const dedo = noDedo(), VAO = 5, RITMO = dedo ? 50 : 65, ALTO = dedo ? 0.95 : 0.72;
     const passo = (agora) => {
       if (ON.vivo !== eu) return;
       ON.id = requestAnimationFrame(passo);
-      const alvo = medir(agora); nivel += (alvo - nivel) * (alvo > nivel ? 0.22 : 0.07); // sobe rápido, desce devagar
+      const alvo = medir(agora); nivel += (alvo - nivel) * (alvo > nivel ? (dedo ? 0.45 : 0.22) : (dedo ? 0.12 : 0.07)); // sobe rápido, desce devagar
       if (!ultimo) ultimo = agora;
       while (agora - ultimo >= RITMO) { ON.barras.push(nivel); ultimo += RITMO; if (agora - ultimo > 1000) ultimo = agora; }
       const dpr = window.devicePixelRatio || 1, L = c.clientWidth, A = c.clientHeight; if (!L) return;
@@ -2846,7 +2846,7 @@
       const b = ON.barras, desliza = (agora - ultimo) / RITMO * VAO;
       for (let k = 0; k < cabem; k++) {
         const n = b.length - 1 - k, x = L - 2 - k * VAO - desliza; if (x < 1) break;
-        const v = n < 0 ? 0 : (b[n] * 2 + (b[n - 1] ?? b[n]) + (b[n + 1] ?? b[n])) / 4, h = Math.max(0.1, v * A * 0.72); // média com as vizinhas arredonda o desenho
+        const v = n < 0 ? 0 : (b[n] * 2 + (b[n - 1] ?? b[n]) + (b[n + 1] ?? b[n])) / 4, h = Math.max(0.1, v * A * ALTO); // média com as vizinhas arredonda o desenho
         g.globalAlpha = (0.28 + 0.62 * Math.min(1, v * 1.6)) * Math.min(1, x / 48) * Math.min(1, (L - x) / 10);
         g.beginPath(); g.moveTo(x, A / 2 - h / 2); g.lineTo(x, A / 2 + h / 2); g.stroke();
       }
