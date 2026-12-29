@@ -1,0 +1,15 @@
+{
+ "name": "Aliwel - Assistente Pessoal",
+ "short_name": "Aliwel",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#F5EEE6",
+ "theme_color": "#111111",
+ "icons": [
+  {
+   "src": "icone.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
