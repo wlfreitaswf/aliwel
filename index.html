@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-RZf2YinJmCuUDWvu50g/+nMQUIOZkrW2kxTo9OA4MCA=' 'sha256-6yPojgGV2fNkJx6vmDnRKL8EiIETEzCKCuliTAvI324=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://api.groq.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-RZf2YinJmCuUDWvu50g/+nMQUIOZkrW2kxTo9OA4MCA=' 'sha256-Xv9me9F9HJRiX0U33WsG+ZT5Yt62oODBe1Lr35afcHQ=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://api.groq.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -1205,7 +1205,7 @@
     return out;
   }
   function arrumar(frase) {
-    let t = frase.replace(/[“”"*_]/g, '').replace(/\b(nu|new|no) ?ban[ck]k?\b/gi, 'nubank').replace(/\b(i|ai) ?food\b/gi, 'ifood').replace(/\b(pics|piques|picks)\b/gi, 'pix').replace(/\bhuber\b/gi, 'uber').replace(/\bnet ?fli(x|cs|ks)\b/gi, 'netflix').replace(/ por cento\b/gi, '%').replace(/\bacabei de (pagar|gastar|comprar|receber|quitar)\b/gi, (_, v) => ({ pagar: 'paguei', gastar: 'gastei', comprar: 'comprei', receber: 'recebi', quitar: 'quitei' })[v.toLowerCase()]).replace(/:(?!\d)/g, ' ').replace(/[!?]+/g, ' ').replace(/(\d)\s*(rs|reais|conto|pila)\b/gi, '$1 reais').replace(/;/g, ' ; ').replace(/,(?!\d)/g, ' , ').replace(/\.(?=\s|$)/g, ' ').trim().split(/\s+/);
+    let t = frase.replace(/[“”"*_]/g, '').replace(/\b(nu|new|no) ?ban[ck]k?\b/gi, 'nubank').replace(/\b(i|ai) ?food\b/gi, 'ifood').replace(/\b(pics|piques|picks)\b/gi, 'pix').replace(/\bhuber\b/gi, 'uber').replace(/\bubers\b/gi, 'uber').replace(/\bnet ?fli(x|cs|ks)\b/gi, 'netflix').replace(/ por cento\b/gi, '%').replace(/\bacabei de (pagar|gastar|comprar|receber|quitar)\b/gi, (_, v) => ({ pagar: 'paguei', gastar: 'gastei', comprar: 'comprei', receber: 'recebi', quitar: 'quitei' })[v.toLowerCase()]).replace(/:(?!\d)/g, ' ').replace(/[!?]+/g, ' ').replace(/(\d)\s*(rs|reais|conto|pila)\b/gi, '$1 reais').replace(/;/g, ' ; ').replace(/,(?!\d)/g, ' , ').replace(/\.(?=\s|$)/g, ' ').trim().split(/\s+/);
     const nomes = S.contas.concat(S.cartoes).map((c) => semAcento(c.nome).split(' ')).flat();
     t = t.map((p) => {
       const s = semAcento(p);
@@ -1218,7 +1218,8 @@
     });
     t = numerosPorExtenso(t.join(' ').split(' ')).join(' ');
     // "45 reais e 90 centavos", "45 e 90"
-    t = t.replace(/(\d+) reais e (\d{1,2})( centavos)?(?!\d| ?reais)/gi, (_, a, b) => a + ',' + p2(Number(b)) + ' reais').replace(/(?<!\bdia )\b(\d+) e (\d{2})(?= (?:no|na|de|em|com|pelo|pela|reais)\b|$)/gi, '$1,$2').replace(/\b(\d{1,2}) centavos\b/gi, (_, a) => '0,' + p2(Number(a)) + ' reais');
+    const duas = quantias(semAcento(t)).some((k) => k.avulsa);
+    t = t.replace(/(\d+) reais e (\d{1,2})( centavos)?(?!\d| ?reais)/gi, (x, a, b, c) => (duas && !c ? x : a + ',' + p2(Number(b)) + ' reais')).replace(/(?<!\bdia )\b(\d+) e (\d{2})(?= (?:no|na|de|em|com|pelo|pela|reais)\b|$)/gi, (x, a, b) => (duas ? x : a + ',' + b)).replace(/\b(\d{1,2}) centavos\b/gi, (_, a) => '0,' + p2(Number(a)) + ' reais');
     return t;
   }
   const DIAS = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 };
@@ -1243,7 +1244,7 @@
     return { q, extras };
   }
   /* Na fala sobram palavras que não dizem o que é: "te fiz uma compra de 3 reais no mercado" tem de virar "mercado". */
-  const SOLTAS = /^(te|me|se|lhe|eu|a|o|as|os|um|uma|uns|umas|de|do|da|dos|das|d|no|na|nos|nas|num|numa|em|e|com|por|pelo|pela|para|pra|pro|ao|que|ai|la|ali|aqui|entao|tipo|bom|boa|olha|oi|ola|opa|ei|ne|ta|tá|ah|eh|hum|assim|ja|so|mais|tambem|foi|foram|era|deu|dei|ficou|custou|fiz|fizemos|fui|fomos|tive|teve|tava|estava|acabei|acho|quero|queria|gostaria|pode|favor|valor|total|compra|compras|comprinha|gasto|gastos|despesa|lancamento|assistente|aliwel|hoje|agora|cerca|quase|uns|reais|real)$/;
+  const SOLTAS = /^(te|me|se|lhe|eu|a|o|as|os|um|uma|uns|umas|de|do|da|dos|das|d|no|na|nos|nas|num|numa|em|e|com|por|pelo|pela|para|pra|pro|ao|que|ai|la|ali|aqui|entao|tipo|bom|boa|olha|oi|ola|opa|ei|ne|ta|tá|ah|eh|hum|assim|ja|so|mais|tambem|foi|foram|era|deu|deram|dei|ficou|ficaram|custou|custaram|fiz|fizemos|fui|fomos|tive|teve|tava|estava|acabei|acho|quero|queria|gostaria|pode|favor|valor|total|compra|compras|comprinha|gasto|gastos|despesa|lancamento|assistente|aliwel|hoje|agora|cerca|quase|uns|reais|real)$/;
   const LIGA = /^(de|do|da|dos|das|no|na|nos|nas|em|num|numa|com|por|pelo|pela|para|pra|pro|ao)$/;
   function limpaFala(pal) {
     let l = pal.slice(); const s = (p) => semAcento(p || '');
@@ -1253,6 +1254,33 @@
     l = l.filter((p, i) => !/^(te|me|eu|ai|entao|tipo|ne|fiz|foi|deu|custou|valor)$/.test(s(p)));
     l = l.filter((p, i) => !((LIGA.test(s(p)) || s(p) === 'e') && l[i + 1] && LIGA.test(s(l[i + 1]))) && !(/^uma?$/.test(s(p)) && l[i + 1] && LIGA.test(s(l[i + 1]))));
     return l;
+  }
+  /* Números que contam coisas ("2 compras", "3 pizzas"), e não dinheiro. `avulsa`: cada uma pode ser um lançamento. */
+  const QTD_AVULSA = /^(compras?|comprinhas?|gastos?|gastinhos?|despesas?|pagamentos?|lancamentos?|corridas?|ubers?|pix|contas?|boletos?|recebimentos?|depositos?|vezes)$/;
+  const QTD_FORA = /^(reais|vezes|parcelas?|dias?|meses|mes|centavos|mil|mais|menos|as|os|a|o|e|mas|pelas|pelos|depois|antes|apos|x)$/;
+  const V_CONTA = /^(comprei|compramos|fiz|fizemos|peguei|pegamos|pedi|pedimos|tive|tivemos|realizei|efetuei|vendi)$/, V_CONTA2 = /^(paguei|pagamos|quitei|recebi|recebemos|foram|teve|lanca|lance|lancar|anota|anote|registra|registre|adiciona|coloca)$/;
+  const FORTE = /r\$ ?\d|\d[.,]\d{1,2}\b|\d ?(?:reais|mil)\b/;
+  function quantias(n) {
+    const out = [];
+    for (const m of n.matchAll(/(?<![\d.,/$])\b(\d{1,2}) ([a-z]+)\b/g)) {
+      const q = Number(m[1]), nome = m[2], antes = n.slice(0, m.index).replace(/\s+(mais|umas|uns|outras|outros|as|os|essas|esses|minhas|meus)\s*$/, '').trim(), ult = (/([a-z]+|[,;])$/.exec(antes) || [''])[0], ida = /^(fui|almocei|jantei|abasteci|lanchei)$/.test(ult) && nome === 'vezes';
+      if (q < 2 || (!ida && (QTD_FORA.test(nome) || LIGA.test(nome)))) continue;
+      const depois = n.slice(m.index + m[0].length), num = /(?:r\$ ?)?\d[\d.,]*(?: ?(?:reais|mil)\b)?/.exec(depois), forte = !!num && FORTE.test(num[0]), plural = /s$/.test(nome) || nome === 'pix';
+      const liga = !!num && (/^\s*$/.test((/(?:[,;]|\be\b)([^,;]*)$/.exec(depois.slice(0, num.index)) || ['', ''])[1]) || /^\s*(no valor|valor|de|por|deu|deram|total|no total|ao todo|cada|foi|foram|custou|custaram|ficou|ficaram|somando|gastei|paguei|tudo|a|uma?)\b/.test((/(?:[,;]|\be\b)([^,;]*)$/.exec(depois.slice(0, num.index)) || ['', ''])[1]));
+      const fim = antes.split(/[,;]|\be\b/).pop(), ok = ida || (V_CONTA.test(ult) ? plural || forte || QTD_AVULSA.test(nome) : V_CONTA2.test(ult) ? !!num && (plural || (nome === 'uber' && forte && !/[,;]|\be\b/.test(depois.slice(0, num.index)))) : (!ult || /^[,;]$/.test(ult) || LIGA.test(ult) || /^(e|foi|foram|gastei|gastamos)$/.test(ult)) && (plural || nome === 'uber') && ((forte && liga) || FORTE.test(fim)));
+      if (ok) out.push({ i: m.index, tam: m[0].length, q, nome, avulsa: ida || QTD_AVULSA.test(nome) });
+    }
+    return out;
+  }
+  const semQtd = (x) => { let n = semAcento(x); quantias(n).forEach((k) => { n = n.slice(0, k.i) + '#'.repeat(k.tam) + n.slice(k.i + k.tam); }); return n; };
+  const modoQtd = (n) => (/\bcada\b/.test(n) ? 'cada' : /\b(total|ao todo|tudo|juntas|juntos|somando|somadas|somados|soma|as duas|os dois)\b/.test(n) ? 'total' : '');
+  /* "duas compras, uma de 40 e outra de 30": um lançamento para cada valor, e quem não diz onde foi herda do primeiro. */
+  function partesDe(txt) {
+    const k = quantias(semAcento(txt)).find((x) => x.avulsa); if (!k) return separar(txt);
+    const limpo = (txt.slice(0, k.i) + ' ' + txt.slice(k.i + k.tam)).replace(/(^|\s)(?:(?:a|o) )?(?:uma?|outr[ao]|primeir[ao]|segund[ao]|terceir[ao])(?= (?:foi |deu |custou |ficou )?(?:de|do|da|no|na|foi|deu|por|em|\d))/gi, '$1').replace(/\s+/g, ' ').trim(), p = separar(limpo);
+    if (p.length < 2 || (!/\boutr[ao]\b/i.test(txt) && (p.length !== k.q || p.slice(1).some((x) => VERBOS.test(semAcento(x)))))) return separar(txt);
+    const um = entender(p[0]), base = um.desc || (um.cat ? um.cat.toLowerCase() : ''), verbo = um.tipo === 'entrada' ? 'recebi ' : '';
+    return p.map((x, i) => { if (!i) return x; const r = entender(x); return verbo + x + (r.valor > 0 && !r.desc && base ? ' em ' + base.toLowerCase() : ''); });
   }
   /* Entende um lançamento. Devolve { erro }, { varios } ou os campos; `falta` diz o que não veio na frase. */
   function entender(frase) {
@@ -1264,6 +1292,9 @@
     const recebeu = areceber || V_RECEBE.test(n), aPagar = !areceber && V_PAGAR.test(n), feito = !areceber && V_FEITO.test(n), moveu = !recebeu && V_MOVE.test(n), falaCartao = /\b(cartao|credito|fatura|parcelei|parcelado)\b/.test(n);
     const naoPago = /\b(nao paguei|ainda nao paguei|falta pagar|em aberto|sem pagar)\b/.test(n);
     pega(/\b(ainda )?nao paguei( ainda)?\b/); pega(/\bfalta pagar\b/);
+    const qt = quantias(n), avulsa = qt.find((k) => k.avulsa);
+    if (avulsa) { r.qtd = avulsa.q; r.modo = modoQtd(n); tira(avulsa.i, /^(ubers?|corridas?)$/.test(avulsa.nome) ? String(avulsa.q).length : avulsa.tam); pega(/\b(no total|ao todo|tudo junto|juntas|juntos|somando|somadas|somados|as duas|os dois|tudo)\b/); }
+    else if (qt.length && /\bcada\b/.test(n)) r.vezes = qt[0].q;
     // data
     let m;
     const futuro = areceber || aPagar || naoPago || (!feito && /\breceber\b/.test(n));
@@ -1300,14 +1331,14 @@
     if (m && Number(m[1]) >= 2) { r.parc = Number(m[1]); if (m[2]) r.vtipo = 'parcela'; }
     pega(/\b(parcelei|parcelado|parcelada)\b/); if (pega(/\bcada( parcela)?\b/) && r.parc) r.vtipo = 'parcela';
     // valor: prefere o que tem R$, centavos, "reais" ou "mil"; senão, o último número
-    const nums = Array.from(n.matchAll(/(r\$ ?)?(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d])( ?mil\b)?( ?reais\b)?/g));
+    const nq = semQtd(n), nums = Array.from(nq.matchAll(/(r\$ ?)?(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d])( ?mil\b)?( ?reais\b)?/g));
     const fortes = nums.filter((x) => x[1] || x[3] || x[4] || /[.,]/.test(x[2]));
-    if (fortes.length > 1 || (nums.length > 1 && !fortes.length && /\d+ ?(?:e|,|;|mais) ?[a-z ]+\d/.test(n))) return { varios: true };
+    if (fortes.length > 1 || (nums.length > 1 && !fortes.length && /\d+ ?(?:e|,|;|mais) ?[a-z ]+\d/.test(nq))) return { varios: true };
     const v = fortes[0] || nums[nums.length - 1];
     if (v) {
       let q = lerValor(/^\d+\.\d{1,2}$/.test(v[2]) ? v[2].replace('.', ',') : v[2].includes(',') ? v[2] : v[2].replace(/\./g, '')) * (v[3] ? 1000 : 1), tam = v[0].length;
       const resto = v[3] && /^ (?:e )?(\d{1,3})(?: reais)?\b/.exec(n.slice(v.index + tam)); if (resto) { q += Number(resto[1]); tam += resto[0].length; }
-      r.valor = r2(q); tira(v.index, tam);
+      r.valor = r2(q * (r.vezes && !r.parc ? r.vezes : 1)); tira(v.index, tam);
     }
     // contas e cartões pelo nome
     const cts = S.contas.map((c) => ({ c, x: achaNome(n, c.nome) })).filter((k) => k.x);
@@ -2278,7 +2309,7 @@
     return doc;
   }
   function linhasRasc(r) {
-    const L = [['Tipo', { entrada: r.emprestei ? 'Empréstimo a receber' : r.areceber ? 'A receber' : 'Entrada', saida: r.pago || r.cartao ? 'Saída' : 'Conta a pagar', diario: 'Gasto do dia a dia', transferencia: 'Transferência' }[r.tipo]], ['Valor', brl.format(r.valor) + (r.parc ? (r.vtipo === 'parcela' ? ' × ' + r.parc : ' em ' + r.parc + 'x') : '')]];
+    const L = [['Tipo', { entrada: r.emprestei ? 'Empréstimo a receber' : r.areceber ? 'A receber' : 'Entrada', saida: r.pago || r.cartao ? 'Saída' : 'Conta a pagar', diario: 'Gasto do dia a dia', transferencia: 'Transferência' }[r.tipo]], ['Valor', (r.copias ? r.copias + ' × ' : '') + brl.format(r.valor) + (r.parc ? (r.vtipo === 'parcela' ? ' × ' + r.parc : ' em ' + r.parc + 'x') : '')]];
     if (r.desc) L.push(['Descrição', titulo(r.desc)]);
     if (r.tipo === 'diario') L.push(['Categoria', bonito(r.cat || 'OUTROS')]);
     if (r.tipo === 'transferencia') L.push(['De', nomeConta(r.conta)], ['Para', nomeConta(r.destino)]);
@@ -2295,7 +2326,14 @@
     if (r.fixas.length > 1 && !r.fixa) return pergunta('Qual deles?', r.fixas.map((o) => ({ v: o, a: titulo(o.desc) })).concat({ v: 'outro', a: 'Nenhum desses' }), (o) => { if (o === 'outro') r.fixas = []; else { r.fixas = [o]; r.fixa = o; } seguir(); });
     if (r.fixas.length === 1 && !r.fixa) r.fixa = r.fixas[0];
     if (r.fixa) { r.desc = r.fixa.desc; if (!(r.valor > 0)) r.valor = r.fixa.valor; if (!r.temData && r.fixa.data < HOJE && r.tipo === 'saida') r.data = HOJE; }
-    if (!(r.valor > 0)) { CH.espera = { texto: (t) => { const x = entender(t); if (!(x.valor > 0)) return false; r.valor = x.valor; if (x.temData) r.data = x.data; if (x.conta) r.conta = x.conta; if (x.cartoes && x.cartoes.length) r.cartoes = x.cartoes; seguir(); return true; } }; return diz('Qual foi o valor' + (r.desc ? ' de ' + titulo(r.desc) : '') + '?'); }
+    if (!(r.valor > 0)) { CH.espera = { texto: (t) => { const x = entender(t); if (!(x.valor > 0)) return false; r.valor = x.valor; if (r.qtd && !r.modo) r.modo = modoQtd(semAcento(t)); if (x.temData) r.data = x.data; if (x.conta) r.conta = x.conta; if (x.cartoes && x.cartoes.length) r.cartoes = x.cartoes; seguir(); return true; } }; return diz('Qual foi o valor' + (r.desc ? ' de ' + titulo(r.desc) : '') + '?'); }
+    if (r.qtd && !r.fixa && r.tipo !== 'transferencia') {
+      const vai = (m) => { CH.espera = null; r.copias = m === 'cada' ? r.qtd : 0; r.qtd = 0; seguir(); };
+      if (r.modo) return vai(r.modo);
+      const v = brl.format(r.valor); pergunta(v + ' foi o total ou o valor de cada?', [{ v: 'total', a: v + ' no total' }, { v: 'cada', a: r.qtd + ' de ' + v }], vai);
+      CH.espera.semNumero = true; CH.espera.texto = (t) => { const x = semAcento(t), y = entender(t), m = modoQtd(x) || (/\b(separad[ao]s?|cada)\b/.test(x) ? 'cada' : ''); if (!m) return false; if (y.valor > 0) r.valor = y.valor; vai(m); return true; };
+      return;
+    }
     if (!r.desc && (r.tipo === 'saida' || r.tipo === 'entrada')) { CH.espera = { texto: (t) => { const x = entender(t); r.desc = (x.desc || t).toUpperCase(); if (r.tipo === 'saida' && x.cat && r.pago) { r.tipo = 'diario'; r.cat = x.cat; } if (x.conta) r.conta = x.conta; if (x.cartoes && x.cartoes.length) r.cartoes = x.cartoes; seguir(); return true; } }; return diz(r.emprestei ? 'Para quem você emprestou?' : r.areceber ? 'Quem vai te pagar?' : r.tipo === 'entrada' ? 'De onde veio esse dinheiro?' : 'O que foi esse gasto de ' + brl.format(r.valor) + '?'); }
     if (r.cartoes.length > 1 && !r.cartao) return pergunta('Em qual cartão?', r.cartoes.map((c) => ({ v: c, a: c.nome })), (c) => { r.cartao = c; r.cartoes = [c]; seguir(); });
     if (r.cartoes.length === 1) r.cartao = r.cartoes[0];
@@ -2311,10 +2349,14 @@
     if (!r.cartao && !r.conta && S.contas.length > 1 && (!r.areceber || r.emprestei) && (r.tipo !== 'saida' || r.pago)) return pergunta(r.tipo === 'entrada' && !r.emprestei ? 'Entrou em qual conta?' : 'Saiu de qual conta?', S.contas.map((c) => ({ v: c.id, a: c.nome })), (c) => { r.conta = c; seguir(); });
     if (r.tipo === 'transferencia' && (!r.destino || r.destino === r.conta)) return pergunta('Para qual conta?', S.contas.filter((c) => c.id !== r.conta).map((c) => ({ v: c.id, a: c.nome })), (c) => { r.destino = c; seguir(); });
     const rep = !r.fixa && S.lanc.find((l) => !l.hist && l.data === r.data && l.tipo === r.tipo && Math.abs(l.valor - r.valor) < 0.01 && (l.desc || '') === r.desc);
-    confirma((rep ? 'Já existe um lançamento igual nesse dia. ' : '') + 'Posso lançar?', linhasRasc(r), 'Lançar', lancarRasc, () => { CH.rasc = null; CH.espera = null; abrirNaTela(r); });
+    confirma((rep ? 'Já existe um lançamento igual nesse dia. ' : '') + 'Posso lançar?', linhasRasc(r), 'Lançar', lancarRasc, r.copias ? null : () => { CH.rasc = null; CH.espera = null; abrirNaTela(r); });
   }
   function lancarRasc() {
     const r = CH.rasc, doc = docDoRasc(r);
+    if (r.copias && !r.emprestei) {
+      const lista = Array.from({ length: r.copias }, () => (r.parc ? montarParcelas(doc, r.parc, r.vtipo) : [{ ...doc, id: novoId('m') }])).flat();
+      return gravar(async () => { await db.salvarVarios('lanc', lista); S.desfazer = { excluirIds: lista.map((x) => x.id) }; }, 'Lancei ' + r.copias + ' de ' + brl.format(r.valor) + ', ' + titulo(r.desc || r.cat || 'OUTROS') + '.');
+    }
     if (r.emprestei) { // sai agora da conta e fica a receber
       const conta = r.conta || (S.contas[0] || {}).id || '', lista = [{ ...doc, id: novoId('m') }, { id: novoId('m'), data: r.saiu || HOJE, tipo: 'saida', valor: r.valor, desc: 'EMPRÉSTIMO · ' + r.desc, conta, pago: true, criado: doc.criado, atualizado: doc.criado }];
       return gravar(async () => { await db.salvarVarios('lanc', lista); S.desfazer = { excluirIds: lista.map((x) => x.id) }; }, 'Anotado: ' + brl.format(r.valor) + ' emprestados para ' + titulo(r.desc) + ', a receber ' + diaTxt(r.data) + '.');
@@ -2360,7 +2402,7 @@
   }
   /* Vários lançamentos numa mensagem. */
   function lancarVarios(partes) {
-    const bons = [], ruins = [];
+    const bons = [], ruins = [], juntos = [];
     let ctx = null;
     partes.forEach((p) => {
       const r = entender(p);
@@ -2368,7 +2410,8 @@
       if (r.fixas.length) { r.fixa = r.fixas[0]; r.desc = r.fixa.desc; if (!r.valor) r.valor = r.fixa.valor; }
       r.cartao = r.cartoes[0] || null;
       if (ctx && !r.temData) r.data = ctx.data; else if (r.temData) ctx = { data: r.data };
-      bons.push(r);
+      const vezes = r.qtd && !r.fixa && r.modo === 'cada' ? r.qtd : 1; if (r.qtd && vezes === 1 && !r.modo) juntos.push('Contei ' + brl.format(r.valor) + ' como o total das ' + r.qtd + '. ');
+      for (let k = 0; k < vezes; k++) bons.push({ ...r });
     });
     // "mercado 30 e padaria 12 no nubank": a conta dita por último vale para os que não disseram
     const ult = bons[bons.length - 1];
@@ -2381,13 +2424,13 @@
       if (lista.length > 120) return diz('São lançamentos demais de uma vez. Mande em partes menores.');
       gravar(async () => { await db.salvarVarios('lanc', lista); S.desfazer = { excluirIds: lista.map((x) => x.id) }; }, 'Lancei ' + bons.length + (bons.length > 1 ? ' itens.' : ' item.'));
     };
-    const mostra = () => confirma('Entendi ' + bons.length + (bons.length > 1 ? ' lançamentos' : ' lançamento') + (ruins.length ? '. Não entendi: ' + ruins.join('; ') : '') + '. Posso lançar?', bons.map((r) => [titulo(r.desc || (r.tipo === 'diario' ? r.cat : 'Transferência')) + ' · ' + (r.areceber ? 'a receber ' : '') + diaTxt(r.data) + (r.cartao ? ' · ' + r.cartao.nome : r.conta ? ' · ' + nomeConta(r.conta) : ''), (r.tipo === 'entrada' ? '+' : r.tipo === 'transferencia' ? '' : '−') + brl.format(r.valor) + (r.parc ? (r.vtipo === 'parcela' ? ' × ' : ' em ') + r.parc + (r.vtipo === 'parcela' ? '' : 'x') : '')]), 'Lançar tudo', salvar);
+    const mostra = () => confirma('Entendi ' + bons.length + (bons.length > 1 ? ' lançamentos' : ' lançamento') + (ruins.length ? '. Não entendi: ' + ruins.join('; ') : '') + '. ' + juntos.join('') + 'Posso lançar?', bons.map((r) => [titulo(r.desc || (r.tipo === 'diario' ? r.cat : 'Transferência')) + ' · ' + (r.areceber ? 'a receber ' : '') + diaTxt(r.data) + (r.cartao ? ' · ' + r.cartao.nome : r.conta ? ' · ' + nomeConta(r.conta) : ''), (r.tipo === 'entrada' ? '+' : r.tipo === 'transferencia' ? '' : '−') + brl.format(r.valor) + (r.parc ? (r.vtipo === 'parcela' ? ' × ' : ' em ') + r.parc + (r.vtipo === 'parcela' ? '' : 'x') : '')]), 'Lançar tudo', salvar);
     const sem = bons.filter((r) => !r.conta && !r.cartao && !r.areceber && (r.tipo !== 'saida' || r.pago));
     if (sem.length && S.contas.length > 1) return pergunta(sem.length === bons.length ? 'Tudo em qual conta?' : 'E os que não têm conta, em qual foram?', S.contas.map((c) => ({ v: c.id, a: c.nome })), (c) => { sem.forEach((r) => { r.conta = c; }); mostra(); });
     mostra();
   }
   /* número que não é data, parcela nem prazo */
-  const temValor = (x) => /\d/.test(x.replace(/\bdia \d{1,2}\b|\b\d{1,2}\/\d{1,2}(?:\/\d+)?\b|\b\d+ ?(?:x|vezes|dias)\b/gi, ' '));
+  const temValor = (x) => /\d/.test(semQtd(x).replace(/\bdia \d{1,2}\b|\b\d{1,2}\/\d{1,2}(?:\/\d+)?\b|\b\d+ ?(?:x|vezes|dias)\b/gi, ' '));
   function separar(txt) {
     const linhas = txt.split(/\n+/).map((x) => x.trim()).filter(Boolean);
     return linhas.map((l) => { const p = l.split(/\s*[;]\s*|\s+,\s+(?:e )?|\s+(?:e|mais)\s+(?=[^\d]*\d)/i).filter((x) => /[a-zà-ú\d]/i.test(x)); const junta = []; p.forEach((x) => { if (junta.length && !(temValor(x) && temValor(junta[junta.length - 1]))) junta[junta.length - 1] += ' ' + x; else junta.push(x); });
@@ -2797,7 +2840,7 @@
       if (!tem) txt = t2;
     }
     if (!pergunta_ && !vaiReceber && (/\b(recebi|recebemos|me pagou|me pagaram|me devolveu|devolveram|caiu|entrou|depositou|depositaram)\b/.test(n) || /\b(marca|marque|marcar|baixa|recebido|recebida|pagou)\b/.test(n)) && aRecebido(txt.replace(/\b(me|nos) (pagou|pagaram|devolveu|devolveram|depositou)\b/gi, ' ').replace(/\b(marca|marcar|marque|como|recebid[ao]|pag[ao]|pagou|baixa|d[aá]r?|dei)\b/gi, (w) => (/^da$/i.test(w) ? w : ' ')).replace(/^\s*/, 'recebi '))) return;
-    const partes = separar(txt); if (partes.length > 1) return lancarVarios(partes);
+    const partes = partesDe(txt); if (partes.length > 1) return lancarVarios(partes);
     const r = entender(txt);
     if (r.erro) return diz(r.erro);
     if (r.varios) return diz('Achei mais de um valor. Mande um por linha ou separe com vírgula: mercado 30, padaria 12.');
