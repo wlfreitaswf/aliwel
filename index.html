@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-gpkN+WddvUz2rw2DSoEYM16Swxw6HWHw4CQj5NyQsRI=' 'sha256-M9RJCyk/jxCgimQE5zdql44PdfqTiJ7QQOtyxXOMtNE=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p0BK499s8lw1mUkN4xscAUpbEGKwH8h08ZDftsOHGi4=' 'sha256-gpkN+WddvUz2rw2DSoEYM16Swxw6HWHw4CQj5NyQsRI=' 'sha256-oXD4DbjjDAUxUctuAsbWVGX8SY9xE4S6MWMizeQyMO4=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -1242,6 +1242,18 @@
     }
     return { q, extras };
   }
+  /* Na fala sobram palavras que não dizem o que é: "te fiz uma compra de 3 reais no mercado" tem de virar "mercado". */
+  const SOLTAS = /^(te|me|se|lhe|eu|a|o|as|os|um|uma|uns|umas|de|do|da|dos|das|d|no|na|nos|nas|num|numa|em|e|com|por|pelo|pela|para|pra|pro|ao|que|ai|la|ali|aqui|entao|tipo|bom|boa|olha|oi|ola|opa|ei|ne|ta|tá|ah|eh|hum|assim|ja|so|mais|tambem|foi|foram|era|deu|dei|ficou|custou|fiz|fizemos|fui|fomos|tive|teve|tava|estava|acabei|acho|quero|queria|gostaria|pode|favor|valor|total|compra|compras|comprinha|gasto|gastos|despesa|lancamento|assistente|aliwel|hoje|agora|cerca|quase|uns|reais|real)$/;
+  const LIGA = /^(de|do|da|dos|das|no|na|nos|nas|em|num|numa|com|por|pelo|pela|para|pra|pro|ao)$/;
+  function limpaFala(pal) {
+    let l = pal.slice(); const s = (p) => semAcento(p || '');
+    while (l.length && SOLTAS.test(s(l[0]))) l.shift();
+    while (l.length && SOLTAS.test(s(l[l.length - 1]))) l.pop();
+    // no meio: "pão uma de no mercado" fica "pão no mercado"
+    l = l.filter((p, i) => !/^(te|me|eu|ai|entao|tipo|ne|fiz|foi|deu|custou|valor)$/.test(s(p)));
+    l = l.filter((p, i) => !((LIGA.test(s(p)) || s(p) === 'e') && l[i + 1] && LIGA.test(s(l[i + 1]))) && !(/^uma?$/.test(s(p)) && l[i + 1] && LIGA.test(s(l[i + 1]))));
+    return l;
+  }
   /* Entende um lançamento. Devolve { erro }, { varios } ou os campos; `falta` diz o que não veio na frase. */
   function entender(frase) {
     let txt = frase.trim().replace(/\s+/g, ' '), n = semAcento(txt);
@@ -1333,7 +1345,7 @@
     const pal = txt.replace(/[,;]/g, ' ').trim().split(/\s+/).filter(Boolean);
     while (pal.length && VAZIAS.test(semAcento(pal[0]))) pal.shift();
     while (pal.length && VAZIAS.test(semAcento(pal[pal.length - 1]))) pal.pop();
-    r.desc = pal.join(' ').replace(/[.,;!]+$/, '').toUpperCase();
+    r.desc = limpaFala(pal).join(' ').replace(/[.,;!]+$/, '').toUpperCase();
     if (r.tipo === 'entrada' && /\bsalario\b/.test(n) && !/SAL/i.test(semAcento(r.desc))) r.desc = ('SALÁRIO ' + r.desc).trim();
     if (fatura && r.cartoes.length === 1) { r.desc = 'FATURA ' + r.cartoes[0].nome.toUpperCase(); r.fatura = r.cartoes[0].id; const cp = S.contas.find((c) => achaNome(n, c.nome)); if (cp) r.conta = cp.id; r.cartoes = []; r.tipo = 'saida'; r.cat = ''; }
     if (emprestei && r.temData && r.data <= HOJE) { r.saiu = r.data; r.temData = false; r.data = HOJE; }
